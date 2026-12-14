@@ -10,6 +10,23 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
         run: brew install xcodegen
+      - name: Embed fonts in the app (works offline)
+        run: |
+          python3 - <<'PY'
+          import re, os, urllib.request
+          url = "https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+          ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+          css = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": ua})).read().decode()
+          os.makedirs("Web/fonts", exist_ok=True)
+          urls = sorted(set(re.findall(r"url\((https://[^)]+)\)", css)))
+          for i, u in enumerate(urls):
+              name = "f%d.%s" % (i, u.rsplit(".", 1)[-1].split("?")[0])
+              open("Web/fonts/" + name, "wb").write(urllib.request.urlopen(u).read())
+              css = css.replace(u, name)
+          open("Web/fonts/fonts.css", "w").write(css)
+          assert len(urls) >= 4, "fonts missing"
+          print(len(urls), "font files embedded")
+          PY
       - name: Generate Xcode project
         run: xcodegen generate
       - name: Build (unsigned; Sideloadly signs it with your Apple ID)

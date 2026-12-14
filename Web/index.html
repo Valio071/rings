@@ -6,6 +6,7 @@
 <title>Rings & Zone 2 — Six Weeks</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#142357">
 <style>
@@ -408,6 +409,40 @@ body.locked{overflow:hidden}
 .wxb{grid-template-columns:1fr 1fr}
 .wxb button:nth-child(odd){border-left:0}
 .wxb button:nth-child(n+3){border-top:1px solid var(--rule)}
+
+.fig .bd path,.fig .bd ellipse{stroke:#3A2508;stroke-opacity:.9;stroke-width:.65;stroke-linejoin:round}
+.fig .bd .ct{fill:none;stroke:#7A5512;stroke-opacity:.55;stroke-width:.5;stroke-linecap:round}
+.fig .bd .nose,.fig .bd .jaw{fill:none;stroke:#3A2508;stroke-opacity:.55;stroke-width:.55;stroke-linecap:round}
+.fig .bd .fa1,.fig .bd .fa2,.fig .bd .fa3,.fig .bd .fl1,.fig .bd .fl2,.fig .bd .fl3{stroke-opacity:.6}
+.fig .bk circle,.fig .bk path{fill:none;stroke:#E2C27A;stroke-opacity:.55;stroke-width:1.1;stroke-linejoin:round}
+.fig .bk .ch{stroke-opacity:.8}
+.fig .pd line{stroke:#E2C27A;stroke-width:1.6;stroke-linecap:round;stroke-opacity:.85}
+
+.cardio-hero{position:relative;width:min(70vw,250px);aspect-ratio:1;margin:22px auto 4px;padding:6px;background:radial-gradient(120% 90% at 50% 10%,#2C4488,#142357);border-radius:50% 50% 16px 16px/36% 36% 16px 16px;box-shadow:0 0 0 1.5px var(--gold) inset,0 0 0 5px #142357 inset,0 0 0 6px rgba(226,194,122,.45) inset,0 18px 36px -20px rgba(20,35,87,.7)}
+.cardio-hero .hero-fig{width:100%;height:100%}
+.cardio-hero span{position:absolute;left:0;right:0;bottom:12px;text-align:center;font:italic 600 17px var(--serif);color:var(--gold-2)}
+.liturgy.steps .row-s{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:14px;padding:11px 0}
+.liturgy.steps b small{display:block;font:400 14px/1.35 var(--sans);color:var(--muted);margin-top:2px}
+.r-fig.sm{width:104px;height:104px;margin:0 auto -6px}
+
+.vault .bloom{opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none}
+.vault .bloom:not(.seqb){animation:bloom 2.4s var(--ease) both}
+@keyframes bloom{0%{opacity:0;transform:scale(.2)}35%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.6)}}
+.vault .seq{animation:ignite 1s var(--ease) both;animation-delay:calc(var(--k) * 420ms + 500ms)}
+.vault .seqb{animation:bloom 2s var(--ease) both;animation-delay:calc(var(--k) * 420ms + 500ms)}
+@keyframes ignite{0%{opacity:0;transform:scale(.1) rotate(-60deg)}60%{opacity:1;transform:scale(1.5) rotate(10deg)}100%{transform:none}}
+.vault .crown{transform-box:fill-box;transform-origin:center;animation:crown 30s linear infinite}
+@keyframes crown{to{transform:rotate(360deg)}}
+.vault .crownb{animation:breathe 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes breathe{50%{opacity:.55;transform:scale(1.15)}}
+.r-vault.ceremony{position:relative}
+.r-vault.ceremony::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 0%,rgba(255,244,214,.0) 40%,rgba(255,244,214,.35) 50%,rgba(255,244,214,0) 60%,transparent 100%);background-size:100% 300%;mix-blend-mode:screen;animation:sweep 2.8s var(--ease) .3s both;border-radius:50% 50% 0 0/30% 30% 0 0;pointer-events:none}
+@keyframes sweep{from{background-position:0 100%}to{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.vault .seq,.vault .seqb,.vault .bloom,.vault .crown,.vault .crownb,.r-vault.ceremony::after{animation:none}.vault .bloom{opacity:0}}
+
+.liturgy.steps::before{display:none}
+.liturgy.steps>li+li::before{content:"";position:absolute;left:21px;top:-12px;height:24px;width:1px;background:var(--gold-2)}
+.r-hs{max-width:56%;font-size:13px}
 </style>
 </head>
 <body>
@@ -599,7 +634,7 @@ function calcWeek(){
 function slots(){const out=[];for(let w=1;w<=WEEKS;w++){const ds=[1,2,3,4,5,6].filter(d=>plan(w,d).k!=='rest');out.push({w,ds})}return out}
 const lit=(w,d)=>S.sessions.some(s=>s.week===w&&s.dow===d&&inCycle(s));
 function starPath(cx,cy,R,r){let p='';for(let i=0;i<16;i++){const a=Math.PI/8*i-Math.PI/2,rad=i%2?r:R;p+=(i?'L':'M')+(cx+Math.cos(a)*rad).toFixed(2)+','+(cy+Math.sin(a)*rad).toFixed(2)}return p+'Z'}
-function vaultSVG(big){
+function vaultSVG(big,opts){opts=opts||{};let seqK=0;
   const W=360,H=big?300:236,rows=slots();
   let total=0,done=0;
   const arch=`M6 ${H} V${H*.5} C6 ${H*.2} 92 ${H*.04} 180 6 C268 ${H*.04} 354 ${H*.2} 354 ${H*.5} V${H} Z`;
@@ -612,16 +647,20 @@ function vaultSVG(big){
       const on=lit(row.w,d); if(on)done++;
       const isToday=row.w===S.state.week&&d===todayDow;
       const born=S.newStar===row.w+'-'+d;
-      si++;if(on) stars+=`<path style="--i:${si}" class="st ${born?'born':''}" d="${starPath(x,y,big?9:7.5,big?3.4:2.8)}" fill="url(#sg)"/>`;
+      si++;const seq=on&&opts.week===row.w;if(seq)seqK++;
+      if(born||seq) stars+=`<circle class="bloom${seq?' seqb':''}" style="--k:${seqK}" cx="${x}" cy="${y}" r="${big?34:28}" fill="url(#bl)"/>`;
+      if(on) stars+=`<path style="--i:${si};--k:${seqK}" class="st ${born?'born':''} ${seq?'seq':''}" d="${starPath(x,y,big?9:7.5,big?3.4:2.8)}" fill="url(#sg)"/>`;
       else stars+=`<path class="st" style="--i:${si}" d="${starPath(x,y,big?5.4:4.6,big?2:1.7)}" fill="none" stroke="#E2C27A" stroke-width=".7" opacity=".45"/>`;
       if(isToday&&!on) stars+=`<circle cx="${x}" cy="${y}" r="${big?9:8}" fill="none" stroke="#F1DFAE" stroke-width="1" opacity=".9"/>`;
     });
   });
   const all=done===total&&total>0;
-  stars+=`<path class="key" d="${starPath(180,big?30:28,all?11:8,all?4:3)}" fill="${all?'url(#sg)':'none'}" stroke="#E2C27A" stroke-width="1" opacity="${all?1:.55}"/>`;
+  if(all){let rays='';for(let i=0;i<24;i++){const a=i*Math.PI/12;rays+=`<line x1="${(180+Math.cos(a)*16).toFixed(1)}" y1="${((big?30:28)+Math.sin(a)*16).toFixed(1)}" x2="${(180+Math.cos(a)*(i%2?30:44)).toFixed(1)}" y2="${((big?30:28)+Math.sin(a)*(i%2?30:44)).toFixed(1)}"/>`}
+    stars+=`<g class="crown" stroke="#F1DFAE" stroke-width="1.1" stroke-linecap="round">${rays}</g><circle class="crownb" cx="180" cy="${big?30:28}" r="60" fill="url(#bl)"/>`}
+  stars+=`<path class="key${all?' keyall':''}" d="${starPath(180,big?30:28,all?11:8,all?4:3)}" fill="${all?'url(#sg)':'none'}" stroke="#E2C27A" stroke-width="1" opacity="${all?1:.55}"/>`;
   const svg=`<svg class="vault ${S.revealed?'':'reveal'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${done} of ${total} sessions complete">
     <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#142357"/><stop offset=".7" stop-color="#1C2F6B"/><stop offset="1" stop-color="#2C4488"/></linearGradient>
-    <radialGradient id="sg"><stop offset="0" stop-color="#FFF4D6"/><stop offset=".55" stop-color="#E2C27A"/><stop offset="1" stop-color="#B88A2C"/></radialGradient></defs>
+    <radialGradient id="bl"><stop offset="0" stop-color="#FFF4D6" stop-opacity=".75"/><stop offset=".35" stop-color="#F1DFAE" stop-opacity=".28"/><stop offset="1" stop-color="#F1DFAE" stop-opacity="0"/></radialGradient><radialGradient id="sg"><stop offset="0" stop-color="#FFF4D6"/><stop offset=".55" stop-color="#E2C27A"/><stop offset="1" stop-color="#B88A2C"/></radialGradient></defs>
     <pattern id="pstar" width="22" height="22" patternUnits="userSpaceOnUse"><path d="${starPath(11,11,1.6,.6)}" fill="#E2C27A" opacity=".09"/><path d="${starPath(0,0,1.3,.5)}${starPath(22,0,1.3,.5)}${starPath(0,22,1.3,.5)}${starPath(22,22,1.3,.5)}" fill="#E2C27A" opacity=".1"/></pattern>
     <filter id="leaf" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 .92  0 0 0 0 .7  0 0 0 .55 0"/><feComposite in2="SourceGraphic" operator="in" result="n"/><feBlend in="SourceGraphic" in2="n" mode="overlay"/></filter>
     <radialGradient id="glow" cx=".5" cy=".05" r=".8"><stop offset="0" stop-color="#F1DFAE" stop-opacity=".16"/><stop offset="1" stop-color="#F1DFAE" stop-opacity="0"/></radialGradient>
@@ -759,6 +798,12 @@ function wxCard(p){
   return h+'</section>';
 }
 const starIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${starPath(12,12,11,4.2)}" fill="url(#sg2)"/><defs><radialGradient id="sg2"><stop offset="0" stop-color="#FFF4D6"/><stop offset=".6" stop-color="#E2C27A"/><stop offset="1" stop-color="#B88A2C"/></radialGradient></defs></svg>`;
+function figFor(item,p){const ex=EX[item.id];if(ex&&(ex.type==='cardio'||ex.type==='hiit'||ex.type==='cooper'))return /bike/i.test(p.sub||'')?'bike':'run';return item.id}
+function cardioSteps(p,item){const ex=EX[item.id];
+  if(ex.type==='hiit') return [['Warm up','10 min','Easy jog'],['Hard','4 × 4 min','162–180 bpm. Two or three words at most.'],['Easy between','3 min','Walk or jog until your breathing settles'],['Cool down','5 min','Easy']];
+  if(ex.type==='cooper') return [['Warm up','10 min','Easy jog with a few short pick-ups'],['The test','12 min','Even pace. Count every lap.'],['Cool down','5 min','Walk']];
+  const m=+item.target;return [['Settle in','5 min','Let your heart rate rise slowly'],['Hold Zone 2',(m-7)+' min','130–145 bpm. You can speak in full sentences.'],['Ease off','2 min','An easy spin or walk']];
+}
 function renderToday(){
   const p=plan(S.state.week,selDow), dr=getDraft(), isToday=selDow===todayDow, sealed=doneThisWeek(selDow);
   const dn=dayNo(S.state.week,selDow);
@@ -768,13 +813,17 @@ function renderToday(){
   h+=`<section class="threshold"><p class="kick">${isToday?'Today':DLONG[selDow]+', day '+roman(dn)}</p><h1 class="title">${esc(p.title)}</h1><p class="why">${esc(p.why)}</p>`;
   if(sealed) h+=`<div class="sealed">${starIcon}<div><b>Your star is set.</b><span>Day ${roman(dn)} is in the vault.</span></div></div>`;
   if(p.k==='rest') return h+`<ol class="liturgy repose"><li><span class="ini">I</span><b>Walk</b><span class="num">8–10k steps</span></li><li><span class="ini">II</span><b>Stretch</b><span class="num">10 min</span></li><li><span class="ini">III</span><b>Sleep</b><span class="num">7.5 h +</span></li></ol></section>`;
+  if(p.k==='z2'||p.k==='hiit'){const item=p.items[0],d=dr[item.id+'_0'],done=!!(d&&(d.done||d.ran));
+    h+=`<div class="cardio-hero">${figSVG(figFor(item,p),'hero-fig')}<span>${esc(p.sub)}</span></div><ol class="liturgy steps">${cardioSteps(p,item).map((r,i)=>`<li class="${done?'done':''}"><div class="row-s"><span class="ini">${done?'✓':ROM[i+1]}</span><b>${esc(r[0])}<small>${esc(r[2])}</small></b><span class="num">${esc(r[1])}</span></div></li>`).join('')}</ol>`;
+  } else {
   h+='<ol class="liturgy">';
   p.items.forEach((item,idx)=>{const ex=EX[item.id];let t;
     if(ex.type==='cardio') t=item.target+' min'; else if(ex.type==='hiit') t='4 × 4 min'; else if(ex.type==='cooper') t='12 min'; else if(ex.type==='test') t='max';
     else t=nextTarget(item).sets.map(x=>x.r).join(' · ');
     const d=dr[item.id+'_'+idx]; const done=ex.type?!!(d&&(d.done||d.ran)):!!(d&&d.sets&&d.sets.filter(x=>x&&x.ok).length>=item.sets);
     h+=`<li class="${done?'done':''}"><details><summary><span class="ini">${done?'✓':ROM[idx+1]}</span><b>${esc(ex.name)}</b><span class="num">${t}</span></summary><div class="lit-how">${figSVG(item.id,'lit-fig')}<ul>${ex.how.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p>${esc(ex.why)}${ex.img?` <a href="${IMG(ex.img)}0.jpg" target="_blank" rel="noopener">Photo</a>`:''}</p></div></details></li>`});
-  h+=`</ol><div class="orn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${starPath(12,12,10,3.6)}"/></svg></div>`;
+  h+='</ol>';}
+  h+=`<div class="orn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${starPath(12,12,10,3.6)}"/></svg></div>`;
   const pr=riteProgress(p,dr);
   if(!sealed){
     h+=`<button class="begin" data-act="rite">${starIcon}<span>${pr.n?`Continue <small>${pr.n} of ${pr.total}</small>`:'Begin'}</span></button>`;
@@ -958,7 +1007,11 @@ function sound(kind){
     const len=kind==='bell'?2.6:.09;
     parts.forEach(([f,v])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0005,t+len);o.start(t);o.stop(t+len+.05)});
   }catch(e){}}
-function hap(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function hap(ms){ // iPhone app: Taptic Engine via the native shell; elsewhere: vibration API where supported
+  try{const kind=typeof ms==='object'?'success':ms>=25?'medium':'light';
+    const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.haptic;
+    if(h){h.postMessage(kind);return}
+    navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 async function openRite(){
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
   try{wake=navigator.wakeLock?await navigator.wakeLock.request('screen'):null}catch(e){wake=null}
@@ -1022,14 +1075,14 @@ function renderRite(){
     const done=RT.steps.filter(s=>s.t==='set'&&stepDone(s,dr)).length;
     const saved=S.sessions.slice(-1)[0];let reps=0,sets=0;if(saved&&saved.log)Object.values(saved.log).forEach(l=>{if(l.sets){sets+=l.sets.length;l.sets.forEach(x=>reps+=+x.r||0)}});
     const mins=Math.max(1,Math.round((Date.now()-RT.t0)/60000));
-    body=`<div class="r-body seal"><div class="r-vault">${v.svg}</div><p class="r-ex big">Day ${roman(dn)} is set.</p>
-      <p class="r-cue">${v.done} of ${v.total} stars in your vault.</p>
+    body=`<div class="r-body seal"><div class="r-vault">${v.svg}</div><p class="r-ex big">${v.done===v.total?'The vault is complete.':'Day '+roman(dn)+' is set.'}</p>
+      <p class="r-cue">${v.done===v.total?'Every star, set by you. Now test what you built.':v.done+' of '+v.total+' stars in your vault.'}</p>
       <div class="r-stats">${sets?`<div><b class="num">${sets}</b><span>sets</span></div><div><b class="num">${reps}</b><span>reps</span></div>`:''}<div><b class="num">${mins}</b><span>minutes</span></div></div></div>`;
     foot=`<div class="r-foot"><button class="r-done" data-r="close">Return</button></div>`;
     void done;
   } else {
     const s=RT.steps[RT.si],ex=EX[s.item.id],key=dkeyOf(s),num=ROM[exOrdinal(p,s.idx)];
-    const head=(RT.phase!=='rest'&&POSE[s.item.id]?figSVG(s.item.id,'r-fig'):'')+`<p class="r-ex"><span class="ini">${num}</span>${esc(ex.name)}</p>`;
+    const fid=figFor(s.item,p);const head=(RT.phase!=='rest'&&POSE[fid]?figSVG(fid,'r-fig'+(s.t==='timer'&&RT.clock?' sm':'')):'')+`<p class="r-ex"><span class="ini">${num}</span>${esc(ex.name)}</p>`;
     if(RT.phase==='rest'){
       const C=RT.clock;
       body=`<div class="r-body">${halo(C.left,C.total,'Rest','Next: '+nextLabel())}<p class="r-cue">Breathe slowly through the nose.</p></div>`;
@@ -1241,40 +1294,101 @@ const POSE={
 (()=>{const r0=POSE.wbroll.f(0).gp,r1=POSE.wbroll.f(1).gp,A=[r0[0],-400];POSE.wbroll.anchor=A;STRAP.roll={A,L:len(sub(r0,A))};
  const h0=POSE.hamcurl.f(0).an,h1=POSE.hamcurl.f(1).an,B2=[h0[0],-400];POSE.hamcurl.anchor=B2;STRAP.ham={A:B2,L:len(sub(h0,B2))}})();
 POSE.pulltest=POSE.wbpull; POSE.diptest=POSE.wbdip;
+POSE.wbroll.face=-1; POSE.bss.face=-1;
 
-/* draw order: far limbs, trunk, head, near leg, near arm */
+/* ---- running: one gait cycle, treadmill view. Hip height is solved each frame so the stance foot stays on the ground. ---- */
+const GAIT={th:[[0,25],[.25,0],[.45,-18],[.65,12],[.85,31],[1,25]], kn:[[0,14],[.2,38],[.45,22],[.65,98],[.85,38],[1,14]]};
+function legRun(hip,t){
+  const fw=kf(t,GAIT.th), kfl=kf(t,GAIT.kn);
+  const aTh=90-fw, aSk=aTh+kfl, kn=add(hip,V(B.fe,aTh)), an=add(kn,V(B.sk,aSk));
+  const toe=add(an,V(B.ft,aSk-kf(t,[[0,98],[.3,92],[.45,64],[.6,92],[1,98]])));
+  return {kn,an,toe};
+}
+const FLOOR_AN=111.6;
+POSE.run={floor:1,cycle:.78,f:t0=>{
+  const t=((t0%1)+1)%1, tf=(t+.5)%1, hx=58;
+  const yFor=tt=>{const l=legRun([hx,0],tt);return FLOOR_AN-l.an[1]};
+  const stanceN=t<=.42, stanceF=tf<=.42;
+  let hy;
+  if(stanceN) hy=yFor(t); else if(stanceF) hy=yFor(tf);
+  else{ // flight: blend the two contact heights and lift slightly
+    const a=t<.5?(t-.42)/.08:(t-.92)/.08, y0=yFor(.42), y1=yFor(0);
+    const u=Math.min(1,Math.max(0,a)); hy=y0+(y1-y0)*u-1.6*Math.sin(Math.PI*u);
+  }
+  const hip=[hx,hy], L=legRun(hip,t), F=legRun(add(hip,[-1.6,-.9]),tf);
+  const aPv=-86, aTh=-84, {lb,tc}=trunkUp(hip,aPv,aTh), gh=add(tc,V(1.8,aTh+90));
+  const arm=(tt,g)=>{const fw=-0.95*(kf(tt,GAIT.th)-6), aU=90-fw, el=add(g,V(B.ua,aU)), aF=aU-92, wr=add(el,V(B.fa,aF)), gp=add(wr,V(B.hd,aF));return {el,wr,gp}};
+  const A=arm(tf,gh), AF=arm(t,add(gh,[-1.6,-.9]));
+  return {tc,gh,lb,hip,kn:L.kn,an:L.an,toe:L.toe,el:A.el,wr:A.wr,gp:A.gp,head:neckHead(tc,aTh+2),
+          hipF:add(hip,[-1.6,-.9]),knF:F.kn,anF:F.an,toeF:F.toe,ghF:add(gh,[-1.6,-.9]),elF:AF.el,wrF:AF.wr,gpF:AF.gp};
+}};
+/* ---- cycling: hip fixed on the saddle, feet on the pedals, knees solved by two-bone IK ---- */
+const BIKE={C:[64,96],r:8.5,hip:[52,64],bar:[90,57]};
+POSE.bike={floor:1,bikeFrame:1,cycle:1.05,f:t0=>{
+  const t=((t0%1)+1)%1, a=360*t-90, C=BIKE.C;
+  const ped=ang=>add(C,V(BIKE.r,ang));
+  const foot=(p)=>{const an=add(p,[-3.6,-2.6]),toe=add(p,[3.2,.6]);return {an,toe}};
+  const pN=ped(a), pF=ped(a+180), fN=foot(pN), fF=foot(pF), hip=BIKE.hip, hipF=add(hip,[-1.6,-.9]);
+  const kn=ik(hip,fN.an,B.fe,B.sk,-1), knF=ik(hipF,fF.an,B.fe,B.sk,-1);
+  const aPv=-58, aTh=-44, {lb,tc}=trunkUp(hip,aPv,aTh), gh=add(tc,V(1.8,aTh+90));
+  const arm=g=>{const u=sub(g,BIKE.bar),L=len(u),wr=add(BIKE.bar,[u[0]/L*B.hd,u[1]/L*B.hd]);return {el:ik(g,wr,B.ua,B.fa,1),wr,gp:BIKE.bar}};
+  const A=arm(gh), ghF=add(gh,[-1.6,-.9]), AF=arm(ghF);
+  return {tc,gh,lb,hip,kn,an:fN.an,toe:fN.toe,el:A.el,wr:A.wr,gp:A.gp,head:neckHead(tc,aTh-12),
+          hipF,knF,anF:fF.an,toeF:fF.toe,ghF,elF:AF.el,wrF:AF.wr,gpF:AF.gp,pN,pF};
+}};
+
+/* ---- drawing: anatomical profiles (half-widths along each bone), ink outline, muscle contours ---- */
+const PROF={
+ ua:[[0,2.8],[.35,3.25],[1,2.15]], fa:[[0,2.35],[.22,2.6],[1,1.55]], hd:[[0,1.7],[1,1.3]],
+ fe:[[0,4.1],[.3,4.35],[.8,3.2],[1,2.8]], sk:[[0,2.8],[.28,3.2],[.75,1.95],[1,1.75]], ft:[[0,1.8],[.6,1.5],[1,1.05]],
+ th:[[0,6.4],[.35,5.9],[1,4.7]], pv:[[0,4.7],[.55,5.4],[1,4.9]], nk:[[0,2.3],[1,2.1]]};
 const SEG=[
- ['fa1','ghF','elF',5.4,4.2,'b'],['fa2','elF','wrF',4.2,3.2,'b'],['fa3','wrF','gpF',3.4,2.6,'b'],
- ['fl1','hipF','knF',7.6,5.4,'b'],['fl2','knF','anF',5.4,3.6,'b'],['fl3','anF','toeF',3.6,2.2,'b'],
- ['pv','lb','hip',9.2,10],['th','tc','lb',11.8,9.2],['nk','tc','nb',4.6,4.2],
- ['l1','hip','kn',7.8,5.6],['l2','kn','an',5.6,3.8],['l3','an','toe',3.8,2.4],
- ['a1','gh','el',5.6,4.4],['a2','el','wr',4.4,3.3],['a3','wr','gp',3.5,2.7]];
-function seg(p,q,w1,w2){
-  const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,r1=w1/2,r2=w2/2,f=v=>v.toFixed(2);
-  return `M${f(p[0]+nx*r1)} ${f(p[1]+ny*r1)}L${f(q[0]+nx*r2)} ${f(q[1]+ny*r2)}A${f(r2)} ${f(r2)} 0 0 1 ${f(q[0]-nx*r2)} ${f(q[1]-ny*r2)}L${f(p[0]-nx*r1)} ${f(p[1]-ny*r1)}A${f(r1)} ${f(r1)} 0 0 1 ${f(p[0]+nx*r1)} ${f(p[1]+ny*r1)}Z`;
+ ['fa1','ghF','elF','ua','b'],['fa2','elF','wrF','fa','b'],['fa3','wrF','gpF','hd','b'],
+ ['fl1','hipF','knF','fe','b'],['fl2','knF','anF','sk','b'],['fl3','anF','toeF','ft','b'],
+ ['pv','lb','hip','pv'],['th','tc','lb','th'],['nk','tc','nb','nk'],
+ ['l1','hip','kn','fe',0,1],['l2','kn','an','sk',0,1],['l3','an','toe','ft'],
+ ['a1','gh','el','ua',0,1],['a2','el','wr','fa'],['a3','wr','gp','hd']];
+function profW(pr,u){for(let i=1;i<pr.length;i++){if(u<=pr[i][0]){const [a,wa]=pr[i-1],[b,wb]=pr[i];return wa+(wb-wa)*((u-a)/((b-a)||1))}}return pr[pr.length-1][1]}
+function limb(p,q,pr){
+  const d=sub(q,p),L=len(d)||1,ux=d[0]/L,uy=d[1]/L,nx=-uy,ny=ux,N=9,A=[],Bs=[],f=v=>v.toFixed(2);
+  for(let i=0;i<=N;i++){const u=i/N,w=profW(pr,u),x=p[0]+d[0]*u,y=p[1]+d[1]*u;A.push([x+nx*w,y+ny*w]);Bs.push([x-nx*w,y-ny*w])}
+  const smooth=pts=>{let s='';for(let i=1;i<pts.length-1;i++){const m=[(pts[i][0]+pts[i+1][0])/2,(pts[i][1]+pts[i+1][1])/2];s+=`Q${f(pts[i][0])} ${f(pts[i][1])} ${f(m[0])} ${f(m[1])}`}const z=pts[pts.length-1];return s+`L${f(z[0])} ${f(z[1])}`};
+  const r1=profW(pr,0),r2=profW(pr,1),Br=Bs.slice().reverse();
+  return `M${f(A[0][0])} ${f(A[0][1])}`+smooth(A)+`A${f(r2)} ${f(r2)} 0 0 1 ${f(Br[0][0])} ${f(Br[0][1])}`+smooth(Br)+`A${f(r1)} ${f(r1)} 0 0 1 ${f(A[0][0])} ${f(A[0][1])}Z`;
+}
+function contour(p,q,pr){ // a fine line suggesting the muscle belly
+  const d=sub(q,p),L=len(d)||1,nx=-d[1]/L,ny=d[0]/L,pt=u=>{const w=profW(pr,u)*.38;return [p[0]+d[0]*u+nx*w,p[1]+d[1]*u+ny*w]};
+  const a=pt(.18),m=pt(.42),b=pt(.7);return `M${a[0].toFixed(2)} ${a[1].toFixed(2)}Q${m[0].toFixed(2)} ${m[1].toFixed(2)} ${b[0].toFixed(2)} ${b[1].toFixed(2)}`;
 }
 function poseAt(P,t){const k=P.f(t);const d=sub(k.head,k.tc),L=len(d)||1;k.nb=add(k.head,[-d[0]/L*5,-d[1]/L*5]);return k}
 function sketch(k){let d='';SEG.forEach(([c,a,b])=>{if(c[0]!=='f'&&k[a]&&k[b])d+=`M${k[a][0].toFixed(1)} ${k[a][1].toFixed(1)}L${k[b][0].toFixed(1)} ${k[b][1].toFixed(1)}`});
   return `<path d="${d}"/><circle cx="${k.head[0].toFixed(1)}" cy="${k.head[1].toFixed(1)}" r="5.8"/>`}
+function bikeFrame(){const C=BIKE.C,rw=[24,97],fw=[103,97],st=[50,67],hb=[88,58];
+  return `<g class="bk"><circle cx="${rw[0]}" cy="${rw[1]}" r="18"/><circle cx="${fw[0]}" cy="${fw[1]}" r="18"/><circle cx="${rw[0]}" cy="${rw[1]}" r="1.6"/><circle cx="${fw[0]}" cy="${fw[1]}" r="1.6"/>
+   <path d="M${rw[0]} ${rw[1]}L${C[0]} ${C[1]}L${st[0]} ${st[1]}Z M${C[0]} ${C[1]}L84 66L${st[0]+2} ${st[1]+2} M84 66L${fw[0]} ${fw[1]} M84 66L${hb[0]} ${hb[1]} M${hb[0]} ${hb[1]}q4 -1 4 3 M44 64h12"/><circle class="ch" cx="${C[0]}" cy="${C[1]}" r="4.6"/></g>`}
+let FIGN=0;
 function figSVG(id,cls){
-  const P=POSE[id]; if(!P) return '';
-  const head=`<ellipse class="hd" rx="5.6" ry="6.2" fill="url(#gild)"/>`;
+  const P=POSE[id]; if(!P) return ''; const u='g'+(++FIGN);
+  const showStudy=!P.cycle;
   return `<svg class="fig ${cls||''}" data-fig="${id}" viewBox="0 0 120 120" aria-hidden="true">
-   <defs><linearGradient id="gild" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#FFF3CF"/><stop offset=".45" stop-color="#E6C67C"/><stop offset=".8" stop-color="#C39A3D"/><stop offset="1" stop-color="#9C7020"/></linearGradient>
-   <linearGradient id="gildb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8934A"/><stop offset="1" stop-color="#6E4D14"/></linearGradient>
-   <radialGradient id="nimb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#E2C27A" stop-opacity=".22"/><stop offset=".7" stop-color="#E2C27A" stop-opacity=".06"/><stop offset="1" stop-color="#E2C27A" stop-opacity="0"/></radialGradient></defs>
-   <circle cx="60" cy="62" r="54" fill="url(#nimb)"/><circle class="nr" cx="60" cy="62" r="50"/>
-   <g class="study">${sketch(poseAt(P,0))}${sketch(poseAt(P,1))}</g>
-   ${P.floor?'<line class="fl" x1="6" y1="116" x2="114" y2="116"/>':''}${P.bench?'<path class="bn" d="M84 86h30v7H84zM88 93v23M110 93v23"/>':''}
+   <defs><linearGradient id="gild${u}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#FFF3CF"/><stop offset=".45" stop-color="#E6C67C"/><stop offset=".8" stop-color="#C39A3D"/><stop offset="1" stop-color="#9C7020"/></linearGradient>
+   <linearGradient id="gildb${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8934A"/><stop offset="1" stop-color="#6E4D14"/></linearGradient>
+   <radialGradient id="nimb${u}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#E2C27A" stop-opacity=".22"/><stop offset=".7" stop-color="#E2C27A" stop-opacity=".06"/><stop offset="1" stop-color="#E2C27A" stop-opacity="0"/></radialGradient></defs>
+   <circle cx="60" cy="62" r="54" fill="url(#nimb${u})"/><circle class="nr" cx="60" cy="62" r="50"/>
+   ${showStudy?`<g class="study">${sketch(poseAt(P,0))}${sketch(poseAt(P,1))}</g>`:''}
+   ${P.floor?'<line class="fl" x1="6" y1="116" x2="114" y2="116"/>':''}${P.bench?'<path class="bn" d="M84 86h30v7H84zM88 93v23M110 93v23"/>':''}${P.bikeFrame?bikeFrame():''}
    ${P.ring?'<line class="st1"/><line class="st2"/><circle class="rg rgF" r="3.8"/><circle class="rg rgN" r="3.8"/>':''}
-   <g class="bd">${SEG.map(([c,,,,,b])=>(c==='l1'?head:'')+`<path class="${c}" fill="url(#${b?'gildb':'gild'})"/>`).join('')}</g></svg>`;
+   <g class="bd">${SEG.map(([c,,,,b,ct])=>(c==='l1'?`<g class="hd"><ellipse rx="5.3" ry="6.3" fill="url(#gild${u})"/><path class="nose" d="M4.6 -1.6Q7.4 .2 5.3 1.5"/><path class="jaw" d="M-2.4 5.4Q1.8 7.2 4.6 3.4"/></g>`:'')+`<path class="${c}" fill="url(#${b?'gildb':'gild'}${u})"/>`+(ct?`<path class="ct ct-${c}"/>`:'')).join('')}</g>
+   ${P.bikeFrame?'<g class="pd"><line class="pdN"/><line class="pdF"/></g>':''}</svg>`;
 }
 function drawFig(svg,ph){
   const P=POSE[svg.dataset.fig]; if(!P) return;
   const k=poseAt(P,ph), q=s=>svg.querySelector(s);
-  SEG.forEach(([c,a,b,w1,w2])=>{const el=q('.bd .'+c);if(!el)return;if(k[a]&&k[b]){el.style.display='';el.setAttribute('d',seg(k[a],k[b],w1,w2))}else el.style.display='none'});
-  const h=q('.hd'),ha=angOf(sub(k.head,k.tc))+90;
-  h.setAttribute('transform',`translate(${k.head[0].toFixed(2)} ${k.head[1].toFixed(2)}) rotate(${ha.toFixed(1)})`);
+  SEG.forEach(([c,a,b,pr,,ct])=>{const el=q('.bd .'+c);if(!el)return;
+    if(k[a]&&k[b]){el.style.display='';el.setAttribute('d',limb(k[a],k[b],PROF[pr]));if(ct){const e2=q('.ct-'+c);e2&&e2.setAttribute('d',contour(k[a],k[b],PROF[pr]))}}
+    else{el.style.display='none'}});
+  const n=sub(k.head,k.tc),na=angOf(n),f=P.face||1;
+  q('.hd').setAttribute('transform',`translate(${k.head[0].toFixed(2)} ${k.head[1].toFixed(2)}) rotate(${(na+90).toFixed(1)}) scale(${f} 1)`);
   if(P.ring){
     const nr=P.ring==='foot'?k.an:k.gp, fr=P.ring==='foot'?k.anF:k.gpF;
     const strap=(el,r)=>{if(!r){el.style.display='none';return}const A=P.anchor||[r[0],-70],u=sub(r,A),L=len(u)||1;setL(el,A,[r[0]-u[0]/L*3.8,r[1]-u[1]/L*3.8])};
@@ -1282,6 +1396,7 @@ function drawFig(svg,ph){
     const c=q('.rgN');c.setAttribute('cx',nr[0].toFixed(2));c.setAttribute('cy',nr[1].toFixed(2));
     const cf=q('.rgF');if(fr){cf.setAttribute('cx',fr[0].toFixed(2));cf.setAttribute('cy',fr[1].toFixed(2))}else cf.style.display='none';
   }
+  if(P.bikeFrame){setL(q('.pdN'),BIKE.C,k.pN);setL(q('.pdF'),BIKE.C,k.pF)}
 }
 const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 (function loop(ts){
@@ -1290,7 +1405,7 @@ const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').
     // 4 s cycle: 1.2 s up, 0.6 s hold, 1.6 s down (slow eccentric), 0.6 s hold
     const c=((ts||0)/1000)%4; let ph;
     if(REDUCED) ph=0; else if(c<1.2) ph=ease(c/1.2); else if(c<1.8) ph=1; else if(c<3.4) ph=1-ease((c-1.8)/1.6); else ph=0;
-    figs.forEach(f=>drawFig(f,ph));
+    figs.forEach(f=>{const P=POSE[f.dataset.fig];drawFig(f,P&&P.cycle&&!REDUCED?((ts||0)/1000%P.cycle)/P.cycle:ph)});
   }
   requestAnimationFrame(loop);
 })();
@@ -1326,7 +1441,7 @@ function showCeremony(force){
   const r=weekReview(w);
   const el=$('#rite');el.classList.add('on');document.body.classList.add('locked');
   const full=r.done>=r.planned;
-  el.innerHTML=`<div class="r-in"><div class="r-body seal"><div class="r-vault">${vaultSVG(true).svg}</div>
+  el.innerHTML=`<div class="r-in"><div class="r-body seal"><div class="r-vault ceremony">${vaultSVG(true,{week:w}).svg}</div>
    <p class="r-ex big">Week ${ROM[w]} ${full?'is sealed.':'is behind you.'}</p>
    <p class="r-cue">${r.done} of ${r.planned} stars this week.${full?' Every one.':' Next week, never miss twice.'}</p>
    <div class="r-stats">${r.gains.map(g=>`<div><b class="num">${g.b}</b><span>${g.n}${g.d?` <em class="up">+${g.d}</em>`:''}</span></div>`).join('')}<div><b class="num">${r.z2}</b><span>Zone 2 min</span></div></div></div>
@@ -1341,9 +1456,9 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]'); if(!b||b.tagName==='INPUT')return;
   const a=b.dataset.act, k=b.dataset.k, dr=getDraft();
   if(a==='wk'){const nw=S.state.week+ +b.dataset.d;if(nw<1||nw>6)return;openEx=undefined;const m=mondayOf(new Date());m.setDate(m.getDate()-7*(nw-1));S.state.start=ymd(m);justSaved=false;render();saveState()}
-  else if(a==='rite'){openRite()}
+  else if(a==='rite'){hap(30);openRite()}
   else if(a==='review'){showCeremony(true)}
-  else if(a==='day'){selDow=+b.dataset.d;openEx=undefined;feel=null;justSaved=false;render()}
+  else if(a==='day'){hap(8);selDow=+b.dataset.d;openEx=undefined;feel=null;justSaved=false;render()}
   else if(a==='alt'){alt=b.dataset.v==='1';render()}
   else if(a==='gate'){S.state.gate=+b.dataset.v;openEx=undefined;delete draft[dkey()];saveDraft();render();saveState()}
   else if(a==='open'){openEx=openEx===k?null:k;render()}

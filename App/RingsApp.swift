@@ -28,7 +28,8 @@ final class LocalScheme: NSObject, WKURLSchemeHandler {
         guard let data = try? Data(contentsOf: file) else {
             task.didFailWithError(URLError(.fileDoesNotExist)); return
         }
-        let types = ["html": "text/html; charset=utf-8", "png": "image/png", "js": "text/javascript", "css": "text/css"]
+        let types = ["html": "text/html; charset=utf-8", "png": "image/png", "js": "text/javascript",
+                     "css": "text/css; charset=utf-8", "woff2": "font/woff2", "woff": "font/woff", "ttf": "font/ttf"]
         let mime = types[file.pathExtension.lowercased()] ?? "application/octet-stream"
         let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
                                        headerFields: ["Content-Type": mime, "Cache-Control": "no-cache"])!
@@ -37,6 +38,20 @@ final class LocalScheme: NSObject, WKURLSchemeHandler {
         task.didFinish()
     }
     func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+}
+
+/// Taptic Engine feedback requested by the page: light (steppers, days), medium (set done), success (rest over).
+final class Haptics: NSObject, WKScriptMessageHandler {
+    private let light = UIImpactFeedbackGenerator(style: .light)
+    private let medium = UIImpactFeedbackGenerator(style: .medium)
+    private let notify = UINotificationFeedbackGenerator()
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        switch message.body as? String {
+        case "success": notify.notificationOccurred(.success)
+        case "medium": medium.impactOccurred()
+        default: light.impactOccurred(intensity: 0.7)
+        }
+    }
 }
 
 struct WebView: UIViewRepresentable {
@@ -48,6 +63,7 @@ struct WebView: UIViewRepresentable {
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
+        config.userContentController.add(Haptics(), name: "haptic")
 
         let web = WKWebView(frame: .zero, configuration: config)
         web.isOpaque = false
