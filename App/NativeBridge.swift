@@ -17,24 +17,31 @@ private func askPermission(_ then: @escaping (Bool) -> Void) {
     UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in then(ok) }
 }
 
-/// Weekly training reminders at the user's training time.
+/// Training reminders for each upcoming program day (dated, so tests, rest days and minutes are exact).
 final class ReminderBridge: NSObject, WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let d = message.body as? [String: Any] else { return }
+        let on = (d["on"] as? Bool) == true
+        let items = d["dated"] as? [[String: Any]] ?? []
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: (1...7).map { "remind-\($0)" })
-        guard (d["on"] as? Bool) == true, let items = d["items"] as? [[String: Any]] else { return }
-        askPermission { ok in
-            guard ok else { return }
-            for item in items {
-                guard let wd = item["weekday"] as? Int, let h = item["hour"] as? Int, let m = item["minute"] as? Int else { continue }
-                let content = UNMutableNotificationContent()
-                content.title = item["title"] as? String ?? "Rings"
-                content.body = item["body"] as? String ?? ""
-                content.sound = .default
-                var comps = DateComponents(); comps.weekday = wd; comps.hour = h; comps.minute = m
-                let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
-                center.add(UNNotificationRequest(identifier: "remind-\(wd)", content: content, trigger: trigger))
+        center.getPendingNotificationRequests { pending in
+            center.removePendingNotificationRequests(withIdentifiers: pending.map { $0.identifier }.filter { $0.hasPrefix("remind-") })
+            guard on, !items.isEmpty else { return }
+            askPermission { ok in
+                guard ok else { return }
+                for item in items {
+                    guard let date = item["date"] as? String, let h = item["hour"] as? Int, let m = item["minute"] as? Int else { continue }
+                    let parts = date.split(separator: "-").compactMap { Int($0) }
+                    guard parts.count == 3 else { continue }
+                    let content = UNMutableNotificationContent()
+                    content.title = item["title"] as? String ?? "Rings"
+                    content.body = item["body"] as? String ?? ""
+                    content.sound = .default
+                    var comps = DateComponents()
+                    comps.year = parts[0]; comps.month = parts[1]; comps.day = parts[2]; comps.hour = h; comps.minute = m
+                    let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+                    center.add(UNNotificationRequest(identifier: "remind-\(date)", content: content, trigger: trigger))
+                }
             }
         }
     }

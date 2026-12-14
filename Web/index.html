@@ -656,7 +656,7 @@ function plan(w,dow){
       return {k:'z2',title:'Zone 2',sub:'Run',why:w<=2?'Run-walk is fine. Short on purpose: tendons adapt slowly.':'Easy enough to speak in full sentences. Above 145 bpm, walk 60 s.',items:[it('z2',1,THU[w-1],0)]};
     case 5: if(w===6) return {k:'rest',title:'Rest',sub:'Fresh legs for the Cooper test',why:'No training today. 48 hours before the test.',items:[]};
       return WB('C');
-    case 6: if(w===6) return {k:'z2',title:'Test',sub:'Cooper, 12 minutes',why:'Track run. Count laps. You started at '+PF().cooper+' m.',items:[it('cooper',1,'',0)]};
+    case 6: if(w===6) return {k:'z2',title:'Test',sub:'Cooper, 12 minutes',why:'Track run. Count laps. '+(PF().cooper==null?'This first test sets your baseline.':'You started at '+PF().cooper+' m.'),items:[it('cooper',1,'',0)]};
       return {k:'z2',title:'Long Zone 2',sub:'Run',why:'The longest run of the week. Walk if your heart rate goes above 145.',items:[it('z2',1,SAT[w-1],0)]};
     case 0: return {k:'rest',title:'Rest',sub:'Recovery',why:'Muscles grow on rest days.',items:[]};
   }
@@ -994,7 +994,7 @@ function renderProgress(){
     ${S.sessions.some(inCycle)?`<button class="review" data-act="review">${starIcon}Review this week</button>`:''}<h2 class="ledger-h">Toward the goals</h2><div class="tests">
     ${test('Strict pull-ups, one set',pu,PF().pull,PF().goals.pull,'',best('wbpull'))}
     ${test('Neutral ring dips, one set',dp,PF().dip,PF().goals.dip,'',best('wbdip'))}
-    ${test('Cooper test',co,PF().cooper,PF().goals.cooper,'m')}
+    ${PF().cooper==null&&!co.length?`<div class="test"><div class="tl"><span>Cooper test</span><b class="num">–</b></div><div class="bar"><i style="width:0"></i></div><div class="goal">Not tested yet. Week VI sets your baseline.</div></div>`:test('Cooper test',co,PF().cooper==null?co[0]:PF().cooper,PF().goals.cooper||GOAL.cooper(PF().cooper==null?co[0]:PF().cooper),'m')}
     <div class="test"><div class="tl"><span>Zone 2, last 7 days</span><b class="num">${z2} <small>min</small></b></div><div class="bar"><i style="width:${Math.min(100,z2/150*100)}%"></i></div><div class="goal">Goal 150 minutes a week</div></div></div>`;
   h+=`<h2 class="ledger-h">Main lifts</h2><div class="trends">${['wbpull','wbdip','wbrow','wbroll'].map(id=>trend(id,logs)).join('')}</div>`;
   h+=recordsView()+`<h2 class="ledger-h">Calendar</h2>`+calendarView();
@@ -1198,11 +1198,11 @@ function renderRite(){
       }
     } else {
       const d=dr[key]||{};const last=lastFor(s.item.id);
-      const base=baseFor(s.item.id);
+      const base=(baseFor(s.item.id)??2000);
       const v=d.v!=null&&d.v!==''?+d.v:(last&&last.val?+last.val:base);
       body=`<div class="r-body">${head}<p class="r-set">${ex.type==='cooper'?'Distance in 12 minutes':'One clean maximum set'}</p>
         <div class="r-num"><button data-r="vdec" aria-label="Less">−</button><output class="num">${v}</output><button data-r="vinc" aria-label="More">+</button></div>
-        <p class="r-unit">${ex.type==='cooper'?'metres':'reps'}</p><p class="r-cue">You started at ${base}${ex.type==='cooper'?' m':''}.</p></div>`;
+        <p class="r-unit">${ex.type==='cooper'?'metres':'reps'}</p><p class="r-cue">${baseFor(s.item.id)==null?'Your first test. Run it evenly.':'You started at '+base+(ex.type==='cooper'?' m':'')+'.'}</p></div>`;
       foot=`<div class="r-foot"><button class="r-done" data-r="vdone">${STAR('',0)}Record it</button></div>`;
     }
   }
@@ -1240,10 +1240,10 @@ document.addEventListener('click',e=>{
   if(a==='next'&&RT.clock){const C=RT.clock;C.pi++;if(C.pi>=C.phases.length){clearInterval(C.h);RT.clock=null;C.elapsed=C.elapsedNow();clockSync(null);endTimer(s,C,true)}else{C.left=C.total=C.phases[C.pi].sec;C.end=Date.now()+C.total*1000;clockSync(C);renderRite()}return}
   if(a==='end'&&RT.clock){const C=RT.clock;clearInterval(C.h);RT.clock=null;C.elapsed=C.elapsedNow();clockSync(null);endTimer(s,C,false);return}
   if((a==='vinc'||a==='vdec')&&s.t==='val'){const ex=EX[s.item.id];const step=ex.type==='cooper'?10:1;dr[key]=dr[key]||{};
-    const base=baseFor(s.item.id);const last=lastFor(s.item.id);
+    const base=(baseFor(s.item.id)??2000);const last=lastFor(s.item.id);
     const v=dr[key].v!=null&&dr[key].v!==''?+dr[key].v:(last&&last.val?+last.val:base);
     dr[key].v=Math.max(0,v+(a==='vinc'?step:-step));saveDraft();hap(8);renderRite();return}
-  if(a==='vdone'){const ex=EX[s.item.id];dr[key]=dr[key]||{};if(dr[key].v==null||dr[key].v===''){const last=lastFor(s.item.id);dr[key].v=last&&last.val?+last.val:(baseFor(s.item.id))}
+  if(a==='vdone'){const ex=EX[s.item.id];dr[key]=dr[key]||{};if(dr[key].v==null||dr[key].v===''){const last=lastFor(s.item.id);dr[key].v=last&&last.val?+last.val:((baseFor(s.item.id)??2000))}
     dr[key].done=true;saveDraft();RT.pop=RT.si;sound('bell');advance();return}
 });
 function endTimer(s,C,fin){
@@ -1262,7 +1262,7 @@ async function saveFromDraft(){
     else if(d.sets){const sets=d.sets.filter(s=>s&&s.ok).map(s=>({r:+s.r,kg:s.kg!=null&&s.kg!==''?+s.kg:null}));if(sets.length)log[item.id]={sets}}});
   if(!Object.keys(log).length) return false;
   await saveSession({id:'s-'+Date.now(),date:new Date().toISOString(),week:S.state.week,dow:selDow,title:p.title,log});
-  S.newStar=S.state.week+'-'+selDow;delete draft[dkey()];saveDraft();return true;
+  S.newStar=S.state.week+'-'+selDow;delete draft[dkey()];saveDraft();scheduleReminders();return true;
 }
 
 /* ---------- animated demos: hand-drawn figures, side view ---------- */
@@ -1546,13 +1546,13 @@ const native=n=>!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.m
 const post=(n,d)=>{try{if(native(n))window.webkit.messageHandlers[n].postMessage(d)}catch(e){}};
 
 /* ---------- profile: baselines, goals, first targets ---------- */
-function PF(){const p=S.state.profile||{};return {name:p.name||'',pull:p.pull!=null?p.pull:16,dip:p.dip!=null?p.dip:26,cooper:p.cooper!=null?p.cooper:1830,
-  time:p.time||((S.state.ifthen||{}).time)||'18:00',goals:Object.assign({pull:20,dip:30,cooper:2400},p.goals||{})}}
+function PF(){const p=S.state.profile||{};return {name:p.name||'',pull:p.pull!=null?p.pull:16,dip:p.dip!=null?p.dip:26,cooper:p.cooper!==undefined?p.cooper:1830,
+  time:p.time||((S.state.ifthen||{}).time)||'18:00',goals:Object.assign({pull:20,dip:30,cooper:p.cooper===null?null:2400},p.goals||{})}}
 const GOAL={pull:x=>x+Math.max(3,Math.round(x*.25)),dip:x=>x+Math.max(3,Math.round(x*.15)),cooper:x=>Math.round((x+Math.max(150,x*.3))/10)*10};
 function startFor(id){const p=PF();if(id==='wbpull')return Math.min(20,Math.max(1,Math.round(p.pull*.57)));if(id==='wbdip')return Math.min(30,Math.max(2,Math.round(p.dip*.46)));return null}
 function baseFor(id){const p=PF();return id==='cooper'?p.cooper:id==='pulltest'?p.pull:p.dip}
 function applyProfile(){const p=PF();EX.wbpull.why='The road to '+p.goals.pull+' strict.';EX.wbdip.why='The road to '+p.goals.dip+'.';
-  EX.cooper.why='Distance in 12 minutes. You started at '+p.cooper+' m. Goal: '+p.goals.cooper+' m.'}
+  EX.cooper.why=p.cooper==null?'Distance in 12 minutes. Your first test sets your baseline.':'Distance in 12 minutes. You started at '+p.cooper+' m. Goal: '+p.goals.cooper+' m.'}
 const cycleNo=()=>S.state.cycle||1;
 const dayIndex=()=>Math.floor((new Date(ymd(new Date())+'T12:00:00')-new Date((S.state.epoch||ymd(new Date()))+'T12:00:00'))/864e5);
 const vaultDone=()=>dayIndex()>=WEEKS*7;
@@ -1589,18 +1589,24 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&RT&&RT.cl
 /* ---------- reminders (iPhone app) ---------- */
 function scheduleReminders(){
   if(!native('notify')) return;
-  const p=PF(),[hh,mm]=p.time.split(':').map(Number);
-  const s=(wd,t,b,h,m)=>({weekday:wd,title:t,body:b,hour:h!=null?h:hh,minute:m!=null?m:mm});
-  post('notify',{on:S.state.remind!==false,items:[
-    s(2,'Workbook session','Your star for today is waiting. Open Rings and press Begin.'),
-    s(3,'Zone 2 ride','Easy pace, 130–145 bpm. One more star.'),
-    s(4,'Workbook session','Pull-ups, dips, rows, rollouts. Press Begin.'),
-    s(5,'Run day','Zone 2 or intervals. Open Rings for today’s plan.'),
-    s(6,'Workbook session','The last strength day of the week.'),
-    s(7,'Long Zone 2 run','Slow and long. The vault fills on days like this.'),
-    s(1,'Your week in the vault','See which stars you set this week.',19,0)]});
+  const p=PF(),[hh,mm]=p.time.split(':').map(Number),out=[],ep=new Date((S.state.epoch||ymd(new Date()))+'T12:00:00'),today=ymd(new Date());
+  const doneDays=new Set(S.sessions.map(s=>ymd(new Date(s.date))));
+  for(let k=0;k<70&&out.length<60;k++){
+    const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+k);const key=ymd(d);
+    const di=Math.floor((d-ep)/864e5);if(di<0||di>=WEEKS*7)continue;
+    const w=Math.floor(di/7)+1,dow=d.getDay(),pl=plan(w,dow),dn=roman(di+1);
+    if(key===today&&doneDays.has(key))continue;
+    if(pl.k==='rest'){if(dow===0)out.push({date:key,hour:19,minute:0,title:'Week '+ROM[w]+' in the vault',body:'See which stars you set this week.'});continue}
+    const it0=pl.items[0],ex=EX[it0.id];let body;
+    if(pl.title==='Test')body=pl.sub+'. One clean effort. Warm up well.';
+    else if(ex.type==='cardio')body=pl.sub+', '+it0.target+' min at 130–145 bpm.';
+    else if(ex.type==='hiit')body='4 × 4 min hard, 3 min easy between. Warm up 10 min.';
+    else body='Pull-ups, dips, rows, rollouts'+(pl.sub.includes('legs')?', then legs':'')+'. Your star is waiting.';
+    if(dow===0)body+=' Then see your week in the vault.';
+    out.push({date:key,hour:hh,minute:mm,title:'Day '+dn+': '+(pl.title==='Test'?pl.sub:pl.title),body});
+  }
+  post('notify',{on:S.state.remind!==false,dated:out});
 }
-
 /* ---------- navigation: pushed screens with edge-swipe back ---------- */
 const NAV=[];
 function push(title,fn){
@@ -1661,8 +1667,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ob]');if(!
   else if(a==='cooper'){o.cooperKnown=!o.cooperKnown}
   else if(a==='start'){o.start=b.dataset.v}
   else if(a==='finish'){
-    const goals={pull:GOAL.pull(o.pull),dip:GOAL.dip(o.dip),cooper:o.cooperKnown?GOAL.cooper(o.cooper):2400};
-    S.state.profile={name:o.name.trim(),pull:o.pull,dip:o.dip,cooper:o.cooperKnown?o.cooper:1830,time:o.time,goals};
+    const goals={pull:GOAL.pull(o.pull),dip:GOAL.dip(o.dip),cooper:o.cooperKnown?GOAL.cooper(o.cooper):null};
+    S.state.profile={name:o.name.trim(),pull:o.pull,dip:o.dip,cooper:o.cooperKnown?o.cooper:null,time:o.time,goals};
     S.state.ifthen=Object.assign({place:'home'},S.state.ifthen||{},{time:o.time});
     S.state.start=o.start;S.state.epoch=o.start;S.state.week=1;S.state.welcomed=true;S.state.remind=o.remind;S.state.cycle=S.state.cycle||1;
     saveState();applyProfile();scheduleReminders();OB=null;hap(30);
@@ -1690,7 +1696,7 @@ function settingsView(){
    <h3>Baselines and goals</h3><div class="grp-s">
      <div class="fld"><span>Pull-ups, best set</span>${st('pull',p.pull,'',1)}</div><div class="fld"><span>Pull-up goal</span>${st('gpull',p.goals.pull,'',1)}</div>
      <div class="fld"><span>Ring dips, best set</span>${st('dip',p.dip,'',1)}</div><div class="fld"><span>Dip goal</span>${st('gdip',p.goals.dip,'',1)}</div>
-     <div class="fld"><span>Cooper</span>${st('cooper',p.cooper,' m',50)}</div><div class="fld"><span>Cooper goal</span>${st('gcooper',p.goals.cooper,' m',50)}</div></div>
+     <div class="fld"><span>Cooper</span>${st('cooper',p.cooper==null?'–':p.cooper,' m',50)}</div><div class="fld"><span>Cooper goal</span>${st('gcooper',p.goals.cooper==null?'–':p.goals.cooper,' m',50)}</div></div>
    <h3>Feel</h3><div class="grp-s">${tg('sound',!S.state.muted,'Bell and ticks')}${tg('haptic',!S.state.noHaptic,'Vibration')}${app?tg('remind',S.state.remind!==false,'Training reminders'):''}</div>
    <h3>Your data</h3><div class="grp-s">
      <button class="act" data-x="export">Export a backup</button>
@@ -1703,7 +1709,7 @@ async function setVal(f,v){
   const p=S.state.profile=Object.assign({},PF(),S.state.profile||{});p.goals=Object.assign({},PF().goals,p.goals||{});
   if(f==='name')p.name=v;
   else if(f==='time'){p.time=v;S.state.ifthen=Object.assign({place:'home'},S.state.ifthen||{},{time:v});scheduleReminders()}
-  else if(f==='start'&&v){const m=mondayOf(new Date(v+'T12:00:00'));S.state.start=S.state.epoch=ymd(m);S.state.cer={}}
+  else if(f==='start'&&v){const m=mondayOf(new Date(v+'T12:00:00'));S.state.start=S.state.epoch=ymd(m);S.state.cer={};scheduleReminders()}
   else if(f==='sound')S.state.muted=!v;
   else if(f==='haptic')S.state.noHaptic=!v;
   else if(f==='remind'){S.state.remind=v;scheduleReminders()}
@@ -1713,8 +1719,8 @@ function stepSet(f,d){
   const p=S.state.profile=Object.assign({},PF(),S.state.profile||{});p.goals=Object.assign({},PF().goals,p.goals||{});const r=S.state.rest=Object.assign({},S.state.rest||{});
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
   if(f==='big')r.big=clamp((r.big||180)+d,60,300);else if(f==='acc')r.acc=clamp((r.acc||90)+d,30,240);
-  else if(f==='pull'||f==='dip'||f==='cooper')p[f]=Math.max(0,p[f]+d);
-  else {const g=f.slice(1);p.goals[g]=Math.max(0,p.goals[g]+d)}
+  else if(f==='pull'||f==='dip'||f==='cooper')p[f]=Math.max(0,(p[f]??2000)+d);
+  else {const g=f.slice(1);p.goals[g]=Math.max(0,(p.goals[g]??2400)+d)}
   saveState();applyProfile();drawSheet();
 }
 async function exportData(){
@@ -1739,9 +1745,9 @@ function newVault(){
   const p=S.state.profile=Object.assign({},PF(),S.state.profile||{});
   const np=last('pulltest'),nd=last('diptest'),nc=last('cooper');
   if(np!=null)p.pull=np;if(nd!=null)p.dip=nd;if(nc!=null)p.cooper=nc;
-  p.goals={pull:GOAL.pull(p.pull),dip:GOAL.dip(p.dip),cooper:GOAL.cooper(p.cooper)};
+  p.goals={pull:GOAL.pull(p.pull),dip:GOAL.dip(p.dip),cooper:p.cooper==null?null:GOAL.cooper(p.cooper)};
   S.state.cycle=cycleNo()+1;S.state.epoch=S.state.start=ymd(mondayOf(new Date()));S.state.week=1;S.state.cer={};draft={};saveDraft();
-  saveState();applyProfile();while(NAV.length)pop();render();toast('Vault '+roman(S.state.cycle)+' begins');
+  saveState();applyProfile();while(NAV.length)pop();render();scheduleReminders();toast('Vault '+roman(S.state.cycle)+' begins');
 }
 
 /* ---------- session editor ---------- */
