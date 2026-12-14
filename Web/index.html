@@ -519,6 +519,28 @@ html[data-dir=r]::view-transition-old(root){animation-name:vt-out-r}html[data-di
 .ob .w-l{margin:6px 0 0;font-family:var(--serif);font-size:25px;line-height:1.3;color:#FBF3DE;text-align:center}
 .ob .w1{font-size:40px;font-weight:600}.ob .w3{font-style:italic;color:var(--gold-2)}
 .ob .r-vault{margin-bottom:10px}
+
+/* ===== touch feedback ===== */
+*{-webkit-tap-highlight-color:transparent}
+button,.act,.arch,label.tg,.cd.done,summary{transition:transform .16s cubic-bezier(.3,.7,.3,1.4),filter .16s,background-color .2s,box-shadow .2s;touch-action:manipulation}
+.pressing{transform:scale(.955)!important;filter:brightness(.94)}
+.r-done.pressing,.begin.pressing,.review.pressing,.go.pressing{transform:scale(.975)!important;filter:brightness(1.06)}
+.tabs button.pressing svg{transform:scale(.85)}
+.tabs button svg{transition:transform .2s cubic-bezier(.3,.7,.3,1.6)}
+.tabs button[aria-pressed=true] svg{animation:tabpop .45s cubic-bezier(.3,.7,.3,1.6)}
+@keyframes tabpop{40%{transform:scale(1.22) translateY(-2px)}}
+.rip{position:relative;overflow:hidden;isolation:isolate}
+.rip .ripple{position:absolute;left:var(--x);top:var(--y);width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;pointer-events:none;z-index:-1;
+  background:radial-gradient(circle,rgba(255,248,224,.85),rgba(255,248,224,0) 70%);animation:ripple .6s ease-out forwards}
+.begin .ripple,.review .ripple,.cd.done .ripple,.ob-ch .ripple{background:radial-gradient(circle,rgba(241,223,174,.75),rgba(241,223,174,0) 70%)}
+.act .ripple{background:radial-gradient(circle,rgba(28,47,107,.22),rgba(28,47,107,0) 70%)}
+@keyframes ripple{to{transform:scale(34);opacity:0}}
+.bump{animation:bump .32s cubic-bezier(.3,.7,.3,1.6)}
+@keyframes bump{40%{transform:scale(1.14)}}
+.arch[aria-pressed=true]{animation:lift .35s cubic-bezier(.3,.7,.3,1.5)}
+@keyframes lift{40%{transform:translateY(-4px)}}
+.tick[aria-pressed=true],.chk[aria-pressed=true]{animation:bump .35s cubic-bezier(.3,.7,.3,1.6)}
+@media (prefers-reduced-motion:reduce){.pressing{transform:none!important}.rip .ripple,.bump,.arch[aria-pressed=true],.tabs button[aria-pressed=true] svg{animation:none}}
 </style>
 </head>
 <body>
@@ -1695,9 +1717,10 @@ function stepSet(f,d){
   else {const g=f.slice(1);p.goals[g]=Math.max(0,p.goals[g]+d)}
   saveState();applyProfile();drawSheet();
 }
-function exportData(){
-  const data=JSON.stringify({app:'rings',version:1,exported:new Date().toISOString(),state:S.state,sessions:S.sessions},null,1);
-  if(native('share')){post('share',{name:'Rings-backup-'+ymd(new Date())+'.json',text:data});return}
+async function exportData(){
+  const data=JSON.stringify({app:'rings',version:1,exported:new Date().toISOString(),state:S.state,sessions:S.sessions},null,1),filename='Rings-backup-'+ymd(new Date())+'.json';
+  if(native('share')){post('share',{name:filename,text:data});return}
+  if(window.claude&&window.claude.use){try{const dl=await window.claude.use('downloads');if(dl){await dl.save({filename,data});toast('Backup saved');return}}catch(e){toast('Backup not saved');return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='Rings-backup-'+ymd(new Date())+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Backup saved');
 }
 async function importData(file){
@@ -1791,6 +1814,31 @@ document.addEventListener('change',e=>{const t=e.target.closest('[data-set]');if
   if(f==='edate'){if(EDIT&&t.value){const d=new Date(EDIT.date);const n=new Date(t.value+'T12:00:00');n.setHours(d.getHours(),d.getMinutes());EDIT.date=n.toISOString()}return}
   setVal(f,t.type==='checkbox'?t.checked:t.value);
 });
+
+
+/* ---------- touch feedback ---------- */
+(function(){
+  const PRESS='button,.act,.arch,label.tg,summary';
+  const RIP='.r-done,.begin,.review,.act,.r-ghost,.ob-ch button,.wxb button,.cd.done,.go';
+  let held=null;
+  const release=()=>{if(held){const h=held;held=null;setTimeout(()=>h.classList.remove('pressing'),70)}};
+  document.addEventListener('pointerdown',e=>{
+    const el=e.target.closest(PRESS);if(!el||el.disabled)return;
+    held=el;el.classList.add('pressing');
+    const r=e.target.closest(RIP);
+    if(r&&!REDUCED){r.classList.add('rip');const b=r.getBoundingClientRect(),d=document.createElement('span');d.className='ripple';
+      r.style.setProperty('--x',(e.clientX-b.left)+'px');r.style.setProperty('--y',(e.clientY-b.top)+'px');r.appendChild(d);setTimeout(()=>d.remove(),650)}
+  },{passive:true});
+  ['pointerup','pointercancel','pointerleave','scroll'].forEach(t=>document.addEventListener(t,release,{passive:true,capture:t==='scroll'}));
+  // pop the number that a −/+ button changed, after the screen re-renders
+  const STEP='[data-r=inc],[data-r=dec],[data-r=vinc],[data-r=vdec],[data-x=sstep],[data-x=estep],[data-ob=inc],[data-ob=dec],[data-act=st]';
+  document.addEventListener('click',e=>{
+    const b=e.target.closest(STEP);if(!b)return;
+    const sel=[...b.attributes].filter(a=>a.name.startsWith('data-')).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join('');
+    setTimeout(()=>{const nb=document.querySelector(sel);const box=nb&&nb.parentElement;const o=box&&box.querySelector('output,b');if(o){o.classList.remove('bump');void o.offsetWidth;o.classList.add('bump')}},0);
+  });
+  document.addEventListener('touchstart',()=>{},{passive:true}); // lets iOS apply :active states
+})();
 
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
