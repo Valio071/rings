@@ -1,10 +1,12 @@
 import SwiftUI
 import WebKit
+import UserNotifications
 
 private let plaster = UIColor(red: 0.937, green: 0.914, blue: 0.867, alpha: 1)
 
 @main
 struct RingsApp: App {
+    init() { UNUserNotificationCenter.current().delegate = NotificationDelegate.shared }
     var body: some Scene {
         WindowGroup {
             WebView()
@@ -64,6 +66,9 @@ struct WebView: UIViewRepresentable {
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(Haptics(), name: "haptic")
+        config.userContentController.add(ReminderBridge(), name: "notify")
+        config.userContentController.add(TimerBridge(), name: "timer")
+        config.userContentController.add(ShareBridge(), name: "share")
 
         let web = WKWebView(frame: .zero, configuration: config)
         web.isOpaque = false

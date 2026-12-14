@@ -2,29 +2,55 @@ name: Rings
 options:
   bundleIdPrefix: com.valentin
   deploymentTarget:
-    iOS: "16.0"
+    iOS: "16.2"
+settings:
+  base:
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "2"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
 targets:
   Rings:
     type: application
     platform: iOS
     sources:
       - path: App
+      - path: Shared
       - path: Web
         type: folder
         buildPhase: resources
+    dependencies:
+      - target: RingsLive
+        embed: true
+        codeSign: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.valentin.rings
         PRODUCT_NAME: Rings
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Rings
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UIRequiresFullScreen: YES
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        TARGETED_DEVICE_FAMILY: "1"
-        SWIFT_VERSION: "5.0"
-        CODE_SIGNING_ALLOWED: NO
-        CODE_SIGNING_REQUIRED: NO
+  RingsLive:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: LiveWidget
+      - path: Shared
+    info:
+      path: LiveWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Rings
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.valentin.rings.live
+        PRODUCT_NAME: RingsLive
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
