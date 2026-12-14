@@ -1,0 +1,27 @@
+name: Build iPhone app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build (unsigned; Sideloadly signs it with your Apple ID)
+        run: |
+          xcodebuild -project Rings.xcodeproj -target Rings -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package .ipa
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Release-iphoneos/Rings.app out/Payload/
+          cd out && zip -qry ../Rings.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Rings-ipa
+          path: Rings.ipa
